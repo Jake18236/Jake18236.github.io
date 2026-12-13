@@ -43,12 +43,45 @@ jobs:
             const file='dist/'+name;
             fs.writeFileSync(file,fs.readFileSync(file,'utf8').replaceAll('(window.customBattleOrigin || location.origin)',"'https://play.pokemonshowdown.com'"));
           }
+          fs.writeFileSync('dist/site.js',fs.readFileSync('dist/site.js','utf8').replace('(?:champions)?typecycle
+          fs.writeFileSync(clientFile,fs.readFileSync(clientFile,'utf8').replace('return new SockJS(',"if(Config.server.host==='sprawl-paper-absently.ngrok-free.dev')return new WebSocket('wss://'+Config.server.host+Config.sockjsprefix+'/websocket'); return new SockJS("));
+          for(const name of ['index.html','404.html']){
+            let html=fs.readFileSync('dist/'+name,'utf8').replaceAll('https://grande-population-minolta-putting.trycloudflare.com','https://sprawl-paper-absently.ngrok-free.dev').replace(/hosted-bootstrap\.js\?v=[a-f0-9]+/g,'hosted-bootstrap.js?v=ngrok-v1');
+            html=html.replace(/js\/oldclient\/client.js\?v=[a-f0-9]+/g,'js/oldclient/client.js?v=ngrok-ws-v1');
+            html=html.replace(/(site[.]js|battle-sound[.]js|battle-animations-moves[.]js)[?]v=[a-f0-9]+/g,'$1?v=natdex-champions-v1');
+            fs.writeFileSync('dist/'+name,html);
+          }
+          NODE
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist
+      - name: Publish website
+        id: deployment
+        uses: actions/deploy-pages@v4
+, '(?:champions)?(?:nationaldex)?typecycle
+          fs.writeFileSync(clientFile,fs.readFileSync(clientFile,'utf8').replace('return new SockJS(',"if(Config.server.host==='sprawl-paper-absently.ngrok-free.dev')return new WebSocket('wss://'+Config.server.host+Config.sockjsprefix+'/websocket'); return new SockJS("));
+          for(const name of ['index.html','404.html']){
+            let html=fs.readFileSync('dist/'+name,'utf8').replaceAll('https://grande-population-minolta-putting.trycloudflare.com','https://sprawl-paper-absently.ngrok-free.dev').replace(/hosted-bootstrap\.js\?v=[a-f0-9]+/g,'hosted-bootstrap.js?v=ngrok-v1');
+            html=html.replace(/js\/oldclient\/client.js\?v=[a-f0-9]+/g,'js/oldclient/client.js?v=ngrok-ws-v1');
+            html=html.replace(/(site[.]js|battle-sound[.]js|battle-animations-moves[.]js)[?]v=[a-f0-9]+/g,'$1?v=natdex-champions-v1');
+            fs.writeFileSync('dist/'+name,html);
+          }
+          NODE
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist
+      - name: Publish website
+        id: deployment
+        uses: actions/deploy-pages@v4
+));
           const clientFile='dist/js/oldclient/client.js';
           fs.writeFileSync(clientFile,fs.readFileSync(clientFile,'utf8').replace('return new SockJS(',"if(Config.server.host==='sprawl-paper-absently.ngrok-free.dev')return new WebSocket('wss://'+Config.server.host+Config.sockjsprefix+'/websocket'); return new SockJS("));
           for(const name of ['index.html','404.html']){
             let html=fs.readFileSync('dist/'+name,'utf8').replaceAll('https://grande-population-minolta-putting.trycloudflare.com','https://sprawl-paper-absently.ngrok-free.dev').replace(/hosted-bootstrap\.js\?v=[a-f0-9]+/g,'hosted-bootstrap.js?v=ngrok-v1');
             html=html.replace(/js\/oldclient\/client.js\?v=[a-f0-9]+/g,'js/oldclient/client.js?v=ngrok-ws-v1');
-            html=html.replace(/(site[.]js|battle-sound[.]js|battle-animations-moves[.]js)[?]v=[a-f0-9]+/g,'$1?v=direct-assets-v1');
+            html=html.replace(/(site[.]js|battle-sound[.]js|battle-animations-moves[.]js)[?]v=[a-f0-9]+/g,'$1?v=natdex-champions-v1');
             fs.writeFileSync('dist/'+name,html);
           }
           NODE
