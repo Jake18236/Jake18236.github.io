@@ -29,7 +29,7 @@ jobs:
           const base='https://custom-server-jl.sapphireigloo7.chatgpt.site/';
           let index=0;
           async function worker(){while(index<files.length){const [name,hash]=files[index++];let error;
-           for(let attempt=0;attempt<4;attempt++){try{const r=await fetch(base+name+'?snapshot='+hash,{signal:AbortSignal.timeout(60000)});if(!r.ok)throw Error(name+': HTTP '+r.status);const data=Buffer.from(await r.arrayBuffer());if(crypto.createHash('sha256').update(data).digest('hex')!==hash)throw Error('Checksum mismatch: '+name);await fs.mkdir(path.dirname('dist/'+name),{recursive:true});await fs.writeFile('dist/'+name,data);error=null;break;}catch(e){error=e;await new Promise(r=>setTimeout(r,1000*(attempt+1)));}}
+           for(let attempt=0;attempt<4;attempt++){try{const r=await fetch(base+name+'?snapshot='+hash,{signal:AbortSignal.timeout(60000)});if(!r.ok)throw Error(name+': HTTP '+r.status);let data=Buffer.from(await r.arrayBuffer());if(name.endsWith('.html'))data=Buffer.from(data.toString('utf8').replace(/<script\b[^>]*>[\s\S]*?<\/script>/g,tag=>tag.includes('window.__CF$cv$params')&&tag.includes('/cdn-cgi/challenge-platform/')?'':tag));if(crypto.createHash('sha256').update(data).digest('hex')!==hash)throw Error('Checksum mismatch: '+name);await fs.mkdir(path.dirname('dist/'+name),{recursive:true});await fs.writeFile('dist/'+name,data);error=null;break;}catch(e){error=e;await new Promise(r=>setTimeout(r,1000*(attempt+1)));}}
            if(error)throw error;
           }}
           Promise.all(Array.from({length:6},worker)).then(()=>console.log('Verified '+files.length+' static client files')).catch(e=>{console.error(e);process.exitCode=1});
