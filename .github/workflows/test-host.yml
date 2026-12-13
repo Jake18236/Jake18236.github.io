@@ -1,0 +1,40 @@
+name: Test portable server host
+on:
+  push:
+    paths: ['.github/workflows/test-host.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  host:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-14]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - name: Download and verify host package
+        shell: pwsh
+        run: |
+          Invoke-WebRequest -Uri 'https://grande-population-minolta-putting.trycloudflare.com/Custom-Server-Host.zip' -OutFile host.zip
+          if ((Get-FileHash host.zip -Algorithm SHA256).Hash.ToLower() -ne '026b6fbeea1a8f934855331e24b9492135585c1d8fa8684262f097335300271c') { throw 'Host ZIP checksum mismatch' }
+          Expand-Archive host.zip -DestinationPath .
+      - name: First-time Windows setup
+        if: runner.os == 'Windows'
+        shell: powershell
+        working-directory: Custom-Server-Host
+        run: |
+          $env:PATH="$env:SystemRoot\System32;$env:SystemRoot;$env:SystemRoot\System32\WindowsPowerShell\v1.0"
+          & ./tools/bootstrap.ps1 status
+          if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
+          & node tools/test-host.cjs
+          exit $LASTEXITCODE
+      - name: First-time Mac setup
+        if: runner.os == 'macOS'
+        shell: bash
+        working-directory: Custom-Server-Host
+        run: |
+          bash tools/bootstrap.sh status
+          if [ -x .runtime/runtime/node/bin/node ]; then export PATH="$PWD/.runtime/runtime/node/bin:$PATH"; fi
+          node tools/test-host.cjs
