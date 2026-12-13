@@ -49,12 +49,19 @@ jobs:
           fs.writeFileSync('dist/replay.html',fs.readFileSync('dist/replay.html','utf8').replace('/replay-viewer.js','/replay-viewer.js?v=fixed-share-v2'));
           const embed='dist/js/replay-embed.js';
           fs.writeFileSync(embed,fs.readFileSync(embed,'utf8').replace("Dex.resourcePrefix=replayAssetOrigin+'/';","Dex.resourcePrefix='https://play.pokemonshowdown.com/';Dex.fxPrefix='https://play.pokemonshowdown.com/fx/';"));
+          const builderFile='dist/builder.js';
+          let builder=fs.readFileSync(builderFile,'utf8');
+          builder=builder.replace(/const NATIVE_FORMAT_RULE_FALLBACKS=([^\n]+);/,(_all,json)=>{const rules=JSON.parse(json);for(const id of ['gen9typecycle','gen9championstypecycle'])rules[id]={Ruleset:['Standard AG'],Bans:[],Unbans:[],Restricted:[]};return 'const NATIVE_FORMAT_RULE_FALLBACKS='+JSON.stringify(rules)+';';});
+          builder=builder.replace('verified: !!NATIVE_FORMAT_RULE_FALLBACKS[id], silent:',"verified: !!NATIVE_FORMAT_RULE_FALLBACKS[id] && window.BattleFormats?.[id]?.section !== 'Custom Metagames', silent:");
+          builder=builder.replace('if (NATIVE_FORMAT_RULE_FALLBACKS[id] && canRetry',"if ((NATIVE_FORMAT_RULE_FALLBACKS[id] || window.BattleFormats?.[id]?.section === 'Custom Metagames') && canRetry");
+          fs.writeFileSync(builderFile,builder);
           const clientFile='dist/js/oldclient/client.js';
           fs.writeFileSync(clientFile,fs.readFileSync(clientFile,'utf8').replace('return new SockJS(',"if(Config.server.host==='sprawl-paper-absently.ngrok-free.dev')return new WebSocket('wss://'+Config.server.host+Config.sockjsprefix+'/websocket'); return new SockJS("));
           for(const name of ['index.html','404.html']){
             let html=fs.readFileSync('dist/'+name,'utf8').replaceAll('https://grande-population-minolta-putting.trycloudflare.com','https://sprawl-paper-absently.ngrok-free.dev').replace(/hosted-bootstrap\.js\?v=[a-f0-9]+/g,'hosted-bootstrap.js?v=ngrok-v1');
             html=html.replace(/js\/oldclient\/client.js\?v=[a-f0-9]+/g,'js/oldclient/client.js?v=ngrok-ws-v1');
             html=html.replace(/(site[.]js|battle-sound[.]js|battle-animations-moves[.]js)[?]v=[a-f0-9]+/g,'$1?v=fixed-replay-v1');
+            html=html.replace(/builder[.]js[?]v=[a-f0-9]+/g,'builder.js?v=live-custom-rules-v1');
             fs.writeFileSync('dist/'+name,html);
           }
           NODE
