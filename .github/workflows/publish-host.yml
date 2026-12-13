@@ -1,0 +1,33 @@
+name: Publish portable host package
+on:
+  push:
+    paths: ['.github/workflows/publish-host.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Download the tested package
+        run: |
+          curl --fail --location --retry 2 --max-time 240 'https://grande-population-minolta-putting.trycloudflare.com/Custom-Server-Host.zip' -o Custom-Server-Host.zip
+          echo '026b6fbeea1a8f934855331e24b9492135585c1d8fa8684262f097335300271c  Custom-Server-Host.zip' | sha256sum --check
+      - name: Publish download
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          cat > notes.txt <<'NOTES'
+          Extract the whole ZIP, then run Start Server.cmd on Windows or Start Server.command on Mac. First-time setup downloads verified Node.js and Cloudflare Tunnel files and installs dependencies. The launcher opens the same website and copies the share link.
+
+          Teams remain in the same browser on https://jake18236.github.io/. Lobby history and shared replays persist in the Data folder. Copy that folder to carry chat history to another host.
+
+          In a battle, /hack enables sandbox commands only for the player who types it and announces "name has hacked the mainframe". Type /hack again to disable your access.
+
+          Tested first-time Windows setup, Mac setup, native challenge/battle, personal sandbox permissions, chat persistence and clear, Champions mechanics, Type Cycle, replays and local sandbox.
+
+          SHA-256: 026b6fbeea1a8f934855331e24b9492135585c1d8fa8684262f097335300271c
+          NOTES
+          gh release create host-v1 Custom-Server-Host.zip --target "${GITHUB_SHA}" --title 'Custom-Server Host' --notes-file notes.txt
