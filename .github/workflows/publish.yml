@@ -34,6 +34,16 @@ jobs:
           }}
           Promise.all(Array.from({length:6},worker)).then(async()=>{await fs.writeFile('dist/.nojekyll','');console.log('Verified '+files.length+' static client files')}).catch(e=>{console.error(e);process.exitCode=1});
           NODE
+      - name: Use stable battle endpoint
+        run: |
+          node <<'NODE'
+          const fs=require('node:fs');
+          fs.writeFileSync('dist/hosted-bootstrap.js',"/* Fixed client origin owns team storage. Only the battle connection changes. */\n(function(){\n const key='custom-server-battle-origin';\n const valid=value=>{try{const url=new URL(value);return url.protocol==='https:'&&(url.hostname.endsWith('.trycloudflare.com')||url.hostname==='sprawl-paper-absently.ngrok-free.dev')&&url.pathname==='/'&&!url.username&&!url.password?url.origin:null;}catch{return null;}};\n const params=new URLSearchParams(location.search),provided=valid(params.get('server'));\n window.customTransferRequested=params.get('transfer')==='1';\n try{const from=new URL(params.get('from'));if(from.origin==='https://custom-server-jl.sapphireigloo7.chatgpt.site'||(from.protocol==='https:'&&from.hostname.endsWith('.trycloudflare.com')))window.customTransferOrigin=from.origin;}catch{}\n let saved;try{saved=valid(localStorage.getItem(key));}catch{}\n if(saved==='https://grande-population-minolta-putting.trycloudflare.com')saved=null;\n const origin=provided||saved||valid(window.customDefaultBattleOrigin);\n window.customBattleOrigin=origin;\n if(origin)try{localStorage.setItem(key,origin);}catch{}\n // These paths are live server data rather than part of the static client.\n const rewrite=input=>{const url=new URL(input,location.href);if(url.origin!==location.origin)return input;if(url.pathname.startsWith('/data/sets/'))return 'https://play.pokemonshowdown.com'+url.pathname+url.search;return origin&&/^\\/(?:replays\\/|health$)/.test(url.pathname)?origin+url.pathname+url.search:input;};\n const nativeFetch=window.fetch;window.fetch=function(input,options){const target=typeof input==='string'||input instanceof URL?rewrite(String(input)):input;const address=typeof target==='string'?target:target.url;if(address&&new URL(address,location.href).hostname==='sprawl-paper-absently.ngrok-free.dev'){const headers=new Headers(options?.headers||(input instanceof Request?input.headers:undefined));headers.set('ngrok-skip-browser-warning','1');options={...options,headers};}return nativeFetch.call(this,target,options);};\n const open=XMLHttpRequest.prototype.open;XMLHttpRequest.prototype.open=function(method,url,...args){return open.call(this,method,rewrite(String(url)),...args);};\n})();\n");
+          for(const name of ['index.html','404.html']){
+            let html=fs.readFileSync('dist/'+name,'utf8').replaceAll('https://grande-population-minolta-putting.trycloudflare.com','https://sprawl-paper-absently.ngrok-free.dev').replace(/hosted-bootstrap\.js\?v=[a-f0-9]+/g,'hosted-bootstrap.js?v=ngrok-v1');
+            fs.writeFileSync('dist/'+name,html);
+          }
+          NODE
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
