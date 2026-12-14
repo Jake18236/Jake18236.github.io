@@ -1,7 +1,7 @@
 const fs=require('node:fs'),path=require('node:path');
 const file=path.join(process.env.CUSTOM_SERVER_DATA_DIR||path.join(__dirname,'../Data'),'lobby-history.json');
 const backup=file+'.previous';
-const storeModule=require('./lobby-store.cjs'),store=storeModule.create();let cloudEpoch=null;
+const storeModule=require('./lobby-store.cjs'),store=process.env.CUSTOM_SERVER_PERSIST_CHAT==='1'?storeModule.create():null;let cloudEpoch=null;
 let installed=false,timer=null,current=null,history=[];
 const publicLine=line=>typeof line==='string'&&line.length<30000&&/^\|(?:c:|c|html|raw|uhtml|uhtmlchange)\|/.test(line);
 function write(target,data){fs.writeFileSync(target+'.tmp',data,{mode:0o600});fs.renameSync(target+'.tmp',target);}

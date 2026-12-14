@@ -22,6 +22,14 @@ exports.create=function(options={}){
  }
  return{
   load,
+  async putReplay(id,replay){
+   if(!/^[a-f0-9]{36}$/.test(id)||typeof replay?.title!=='string'||typeof replay?.log!=='string'||Buffer.byteLength(replay.log)>2*1024*1024)throw Error('Invalid replay.');
+   const result=await command(['SET','custom-server:replay:v1:'+id,JSON.stringify(replay),'NX']);if(result!=='OK')throw Error('Replay could not be saved.');
+  },
+  async getReplay(id){
+   if(!/^[a-f0-9]{36}$/.test(id))return null;const raw=await command(['GET','custom-server:replay:v1:'+id]);if(!raw)return null;
+   const replay=JSON.parse(raw);if(typeof replay?.title!=='string'||typeof replay?.log!=='string')throw Error('Invalid stored replay.');return replay;
+  },
   setEpoch(value){epoch=value;},
   append(line){if(!publicLine(line))return;let op=queue.at(-1);if(!op||op.type!=='append'||op.epoch!==epoch||op.sending){op={type:'append',epoch,entries:[]};queue.push(op);}op.entries.push({id:crypto.randomUUID(),line});if(op.entries.length>500)op.entries.splice(0,op.entries.length-500);pump();},
   clear(){epoch=crypto.randomUUID();queue=[{type:'clear',epoch}];clearTimeout(retry);retry=null;pump();return epoch;},

@@ -4,7 +4,7 @@ fs.copyFileSync(path.join(root,'src/server-config.cjs'),path.join(root,'vendor/s
 fs.writeFileSync(path.join(root,'vendor/server/config/chatrooms.json'),JSON.stringify([{title:'Lobby',auth:{},autojoin:true,section:'official'}]));
 for(const dir of ['Data','vendor/server/logs','vendor/server/config/chat-plugins'])fs.mkdirSync(path.join(root,dir),{recursive:true});
 async function start(){
-const store=require('../src/lobby-store.cjs').create();
+const store=process.env.CUSTOM_SERVER_PERSIST_CHAT==='1'?require('../src/lobby-store.cjs').create():null;
 if(store){const saved=await store.load();fs.writeFileSync(path.join(root,'Data/lobby-history.json'),JSON.stringify(saved),{mode:0o600});store.close();}
 const child=spawn(process.execPath,['pokemon-showdown','start','--skip-build'],{cwd:path.join(root,'vendor/server'),env:process.env,stdio:'inherit'});
 for(const signal of ['SIGINT','SIGTERM'])process.on(signal,()=>child.kill(signal));
