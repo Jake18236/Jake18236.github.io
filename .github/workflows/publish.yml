@@ -99,7 +99,7 @@ jobs:
           }
           const manifest={};
           function walk(dir){for(const entry of fs.readdirSync(dir,{withFileTypes:true})){
-            if(entry.name==='_assets')continue;
+            if(entry.name==='_assets'||entry.name==='.nojekyll')continue;
             const file=path.join(dir,entry.name),name=path.relative('dist',file);
             if(entry.isDirectory()){walk(file);continue;}
             const data=fs.readFileSync(file);
