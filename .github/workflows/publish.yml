@@ -81,6 +81,43 @@ jobs:
             fs.writeFileSync('dist/'+name,html);
           }
           NODE
+      - name: Verify and version all runtime assets
+        run: |
+          node <<'NODE'
+          const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
+          const prefix='/_assets/recovery-1/';
+          const embed='dist/js/replay-embed.js';
+          let code=fs.readFileSync(embed,'utf8');
+          code=code.replace('function requireScript(url){', "function requireScript(url){url=url.replace(replayAssetOrigin+'/',replayAssetOrigin+prefix);");
+          code=code.replace('function linkStyle(url){', "function linkStyle(url){url=url.replace(replayAssetOrigin+'/',replayAssetOrigin+prefix);");
+          code="var prefix="+JSON.stringify(prefix)+";\n"+code;
+          fs.writeFileSync(embed,code);
+          const viewer='dist/replay-viewer.js';
+          fs.writeFileSync(viewer,fs.readFileSync(viewer,'utf8').replace("'/js/replay-embed.js?v=media-v2'",JSON.stringify(prefix+'js/replay-embed.js')).replace("'/replay-archive.json'",JSON.stringify(prefix+'replay-archive.json')));
+          for(const [file,signal]of [['config/config.js','var Config'],['js/battledata.js','Dex'],['js/replay-embed.js','Replays'],['data/pokedex.js','BattlePokedex']]){
+            const data=fs.readFileSync('dist/'+file,'utf8');if(data.length<100||!data.includes(signal))throw Error('Invalid runtime asset: '+file);
+          }
+          const manifest={};
+          function walk(dir){for(const entry of fs.readdirSync(dir,{withFileTypes:true})){
+            if(entry.name==='_assets')continue;
+            const file=path.join(dir,entry.name),name=path.relative('dist',file);
+            if(entry.isDirectory()){walk(file);continue;}
+            const data=fs.readFileSync(file);
+            if(!data.length)throw Error('Empty static asset: '+name);
+            if(/\.(?:js|css|json|png|gif|jpg|woff2?|eot|ttf|otf|svg|mp3|ogg|mp4|webm)$/.test(name)){
+              const target='dist'+prefix+name;fs.mkdirSync(path.dirname(target),{recursive:true});fs.writeFileSync(target,data);
+              manifest[name]={bytes:data.length,sha256:crypto.createHash('sha256').update(data).digest('hex')};
+            }
+          }}
+          walk('dist');
+          fs.writeFileSync('dist/asset-integrity.json',JSON.stringify(manifest));
+          for(const name of ['index.html','404.html','replay.html']){
+            let html=fs.readFileSync('dist/'+name,'utf8');
+            html=html.replace(/((?:src|href)=["'])(\/[^"'?#]+)(?:\?[^"']*)?(["'])/g,(all,start,url,end)=>/\.(?:js|css)$/.test(url)&&fs.existsSync('dist'+url)?start+prefix+url.slice(1)+end:all);
+            fs.writeFileSync('dist/'+name,html);
+          }
+          console.log('Verified and versioned '+Object.keys(manifest).length+' nonempty assets');
+          NODE
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
