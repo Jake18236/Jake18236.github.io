@@ -94,11 +94,20 @@ jobs:
           const builder='dist/builder.js',old="const rawType=move?.exists?move.type:resolveTypeName(dex,target);",replacement="const namedType=Object.keys(window.BattleTypeChart||{}).find(type=>toSearchId(type)===toSearchId(target));\n        const rawType=namedType||(move?.exists?move.type:resolveTypeName(dex,target));";
           const original=fs.readFileSync(builder,'utf8');if(!original.includes(old))throw Error('Resistance filter patch target missing');fs.writeFileSync(builder,original.replace(old,replacement));
           NODE
+      - name: Preserve imported Champions custom rules
+        run: |
+          node <<'NODE'
+          const fs=require('node:fs'),file='dist/builder.js';let text=fs.readFileSync(file,'utf8');
+          const old='code+(rules.length?","+rules.join(","):"")';
+          const replacement='code+(rules.length?(code.includes("@@@")?",":"@@@")+rules.join(","):"")';
+          if(!text.includes(old))throw Error('Champions import patch target missing');
+          fs.writeFileSync(file,text.replace(old,replacement));
+          NODE
       - name: Verify and version all runtime assets
         run: |
           node <<'NODE'
           const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
-          const prefix='/_assets/type-cycle-steps-2/';
+          const prefix='/_assets/import-rules-1/';
           const embed='dist/js/replay-embed.js';
           let code=fs.readFileSync(embed,'utf8');
           code=code.replace('function requireScript(url){', "function requireScript(url){url=url.replace(replayAssetOrigin+'/',replayAssetOrigin+prefix);");
