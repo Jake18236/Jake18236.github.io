@@ -103,11 +103,19 @@ jobs:
           if(!text.includes(old))throw Error('Champions import patch target missing');
           fs.writeFileSync(file,text.replace(old,replacement));
           NODE
+      - name: Allow excluding transformation items from Full List
+        run: |
+          node <<'NODE'
+          const fs=require('node:fs'),file='dist/builder.js';let body=fs.readFileSync(file,'utf8');
+          const patches=[["suggestions = [...customToggleSuggestions(body, true), ...colorSuggestions(body), ...native];", "suggestions = [...customToggleSuggestions(body, true), ...colorSuggestions(body), ...stoneSuggestions(engine, body), ...native];"], ["results = customToggleSuggestions(q, true).concat(colorSuggestions(q), suggestions);", "results = customToggleSuggestions(q, true).concat(colorSuggestions(q), stoneSuggestions(engine, q), suggestions);"], ["engine.filters = (engine.filters || []).filter((f) => f[0] !== 'stone');\n                return pushPokemonFilter(engine, 'stone', item.id, false);", "const negated=!!engine.__qolNegateMode;\n                if(!negated)engine.filters = (engine.filters || []).filter((f) => f[0] !== 'stone');\n                return pushPokemonFilter(engine, 'stone', item.id, negated);"], ["this.filters = (this.filters || []).filter((f) => f[0] !== 'stone');\n                        if (pushPokemonFilter(this, 'stone', item.id, false))", "const negated=!!this.__qolNegateMode;\n                        if(!negated)this.filters = (this.filters || []).filter((f) => f[0] !== 'stone');\n                        if (pushPokemonFilter(this, 'stone', item.id, negated))"], ["if (item?.exists) return item.name;\n        }\n\n        if (id.startsWith(CUSTOM_TOGGLE_PREFIX))", "if (item?.exists) return (engine.__qolNegateMode?'Not ':'')+item.name;\n        }\n\n        if (id.startsWith(CUSTOM_TOGGLE_PREFIX))"]];
+          for(const [old,replacement]of patches){if(!body.includes(old))throw Error('Stone exclusion patch target missing');body=body.replaceAll(old,replacement);}
+          fs.writeFileSync(file,body);
+          NODE
       - name: Verify and version all runtime assets
         run: |
           node <<'NODE'
           const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
-          const prefix='/_assets/import-rules-1/';
+          const prefix='/_assets/stone-exclusion-1/';
           const embed='dist/js/replay-embed.js';
           let code=fs.readFileSync(embed,'utf8');
           code=code.replace('function requireScript(url){', "function requireScript(url){url=url.replace(replayAssetOrigin+'/',replayAssetOrigin+prefix);");
