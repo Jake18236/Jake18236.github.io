@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: custom-server
+    runtime: docker
+    plan: free
+    region: oregon
+    rootDir: render-server
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeployTrigger: "off"
+    envVars:
+      - key: HOST
+        value: 0.0.0.0
+      - key: PORT
+        value: 10000
+      - key: CUSTOM_SERVER_CLIENT_URL
+        value: https://jake18236.github.io/

@@ -1,0 +1,10 @@
+FROM node:24-bookworm-slim
+WORKDIR /app
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates && rm -rf /var/lib/apt/lists/*
+COPY source.part* source.sha256 /tmp/
+RUN cat /tmp/source.part* > /tmp/source.tar.gz && sha256sum -c /tmp/source.sha256 && tar -xzf /tmp/source.tar.gz -C /app && rm /tmp/source.* && npm ci --omit=dev && node vendor/server/build
+RUN mkdir -p public/generated vendor/server/logs Data .cache/web-assets && chown -R node:node vendor/server/config vendor/server/logs Data .cache public
+ENV NODE_OPTIONS=--max-old-space-size=128 CUSTOM_SERVER_LIGHTWEIGHT=1 HOST=0.0.0.0 PORT=10000 NODE_ENV=production CUSTOM_SERVER_CLIENT_URL=https://jake18236.github.io/ CUSTOM_SERVER_DATA_DIR=/app/Data
+EXPOSE 10000
+USER node
+CMD ["node", "tools/render-start.cjs"]
