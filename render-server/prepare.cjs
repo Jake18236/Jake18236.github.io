@@ -5,6 +5,10 @@ if(process.argv.includes('--levels')){
  for(const f of Dex.formats.all())if(f.name&&(f.challengeShow||f.searchShow||f.tournamentShow)){const rules=Dex.formats.getRuleTable(f);levels[f.id]=rules.adjustLevel||rules.adjustLevelDown||rules.maxLevel;}
  fs.writeFileSync(path.join(root,'src/render-format-levels.json'),JSON.stringify(levels));console.log('Precomputed '+Object.keys(levels).length+' format levels');
 }else{
+ const custom=path.join(root,'vendor/server/config/custom-formats.ts');
+ const entry="require('../../../../src/champions-sharedpower.cjs').format(require('./formats').Formats.find((f:any)=>f.name==='[Gen 9] Shared Power'))";
+ let formats=fs.readFileSync(custom,'utf8');if(!formats.includes('champions-sharedpower.cjs'))formats=formats.replace('Formats.push(...require', 'Formats.push('+entry+'); Formats.push(...require');fs.writeFileSync(custom,formats);
+ fs.cpSync(path.join(root,'src/champions-sharedpower'),path.join(root,'vendor/server/data/mods/championssharedpower'),{recursive:true});
  const file=path.join(root,'vendor/server/server/rooms.ts'),text=fs.readFileSync(file,'utf8');
  const old='const ruleTable = Dex.formats.getRuleTable(format);\n\t\t\tconst level = ruleTable.adjustLevel || ruleTable.adjustLevelDown || ruleTable.maxLevel;';
  const replacement="const level = process.env.CUSTOM_SERVER_LIGHTWEIGHT === '1' ? require('../../../../src/render-format-levels.json')[format.id] : (() => { const ruleTable = Dex.formats.getRuleTable(format); return ruleTable.adjustLevel || ruleTable.adjustLevelDown || ruleTable.maxLevel; })();";
