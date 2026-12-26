@@ -1,5 +1,12 @@
 const fs=require('node:fs'),path=require('node:path');
 
+// This server intentionally uses guest names for its configured Lobby owner.
+// Global staff names still require their normal authentication token.
+exports.canUseGuestName=function(userid){
+ return userid==='cat111ca'&&global.Rooms?.get('lobby')?.auth.getDirect(userid)==='#'&&
+  global.Users?.globalAuth.get(userid)===' ';
+};
+
 // Keep configured owners across both process restarts and fresh Render deploys.
 // Merge into existing room settings so adding an owner never replaces staff.
 exports.prepare=function(root){

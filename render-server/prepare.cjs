@@ -5,6 +5,11 @@ if(process.argv.includes('--levels')){
  for(const f of Dex.formats.all())if(f.name&&(f.challengeShow||f.searchShow||f.tournamentShow)){const rules=Dex.formats.getRuleTable(f);levels[f.id]=rules.adjustLevel||rules.adjustLevelDown||rules.maxLevel;}
  fs.writeFileSync(path.join(root,'src/render-format-levels.json'),JSON.stringify(levels));console.log('Precomputed '+Object.keys(levels).length+' format levels');
 }else{
+ const users=path.join(root,'vendor/server/server/users.ts');
+ const previous="\t\t\tif (Users.isTrusted(userid)) {";
+ const updated="\t\t\tif (Users.isTrusted(userid) && !require('../../../../src/lobby-auth.cjs').canUseGuestName(userid)) {";
+ let userSource=fs.readFileSync(users,'utf8');
+ if(!userSource.includes(updated)){if(!userSource.includes(previous))throw Error('Guest owner login anchor changed');fs.writeFileSync(users,userSource.replace(previous,updated));}
  const custom=path.join(root,'vendor/server/config/custom-formats.ts');
  const entry="require('../../../../src/champions-sharedpower.cjs').format(require('./formats').Formats.find((f:any)=>f.name==='[Gen 9] Shared Power'))";
  let formats=fs.readFileSync(custom,'utf8');if(!formats.includes('champions-sharedpower.cjs'))formats=formats.replace('Formats.push(...require', 'Formats.push('+entry+'); Formats.push(...require');fs.writeFileSync(custom,formats);
