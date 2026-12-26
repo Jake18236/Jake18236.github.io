@@ -5,6 +5,12 @@ if(process.argv.includes('--levels')){
  for(const f of Dex.formats.all())if(f.name&&(f.challengeShow||f.searchShow||f.tournamentShow)){const rules=Dex.formats.getRuleTable(f);levels[f.id]=rules.adjustLevel||rules.adjustLevelDown||rules.maxLevel;}
  fs.writeFileSync(path.join(root,'src/render-format-levels.json'),JSON.stringify(levels));console.log('Precomputed '+Object.keys(levels).length+' format levels');
 }else{
+ const tournamentFile=path.join(root,'vendor/server/server/tournaments/index.ts');
+ const tournamentSource=fs.readFileSync(tournamentFile,'utf8');
+ if(!tournamentSource.includes('if (!Config.noipchecks && !Config.noguestsecurity) {')){
+  if(tournamentSource.split('if (!Config.noipchecks) {').length!==3)throw Error('Tournament guest-entry anchors changed');
+  fs.writeFileSync(tournamentFile,tournamentSource.replaceAll('if (!Config.noipchecks) {','if (!Config.noipchecks && !Config.noguestsecurity) {'));
+ }
  const users=path.join(root,'vendor/server/server/users.ts');
  const previous="\t\t\tif (Users.isTrusted(userid)) {";
  const updated="\t\t\tif (Users.isTrusted(userid) && !require('../../../../src/lobby-auth.cjs').canUseGuestName(userid)) {";
